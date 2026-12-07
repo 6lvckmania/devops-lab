@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Симулятор інцидентів · DevOps-лабораторія НН ІТС</title>
+<style>
+  :root {
+    --bg: #0b1220; --panel: #111a2e; --panel2: #16213a; --line: #24324f;
+    --text: #e2e8f0; --muted: #8b9bb8; --green: #22c55e; --red: #ef4444;
+    --amber: #f59e0b; --blue: #60a5fa;
+    --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header { display: flex; align-items: center; gap: 16px; padding: 14px 24px;
+           border-bottom: 1px solid var(--line); background: var(--panel); flex-wrap: wrap; }
+  header h1 { font-size: 18px; margin: 0; }
+  header .spacer { flex: 1; }
+  .pill { font-family: var(--mono); background: var(--panel2); border: 1px solid var(--line);
+          padding: 6px 12px; border-radius: 999px; font-size: 14px; }
+  button, select, input[type=text] { font: inherit; color: var(--text); background: var(--panel2);
+          border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; }
+  button { cursor: pointer; }
+  button:hover { border-color: var(--blue); }
+  button.primary { background: var(--green); color: #052e14; border: none; font-weight: 700; }
+  button.warn { border-color: var(--amber); color: var(--amber); }
+
+  #start { max-width: 920px; margin: 40px auto; padding: 0 24px; }
+  #start h2 { font-size: 32px; margin-bottom: 6px; }
+  #start p.lead { color: var(--muted); font-size: 18px; margin-top: 0; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+  .scn { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px;
+         cursor: pointer; transition: .15s; }
+  .scn:hover { border-color: var(--green); transform: translateY(-2px); }
+  .scn .tag { font-size: 12px; color: var(--amber); font-family: var(--mono); }
+  .scn h3 { margin: 6px 0; }
+  .scn p { color: var(--muted); margin: 0; font-size: 14px; }
+  .rules { background: var(--panel); border-radius: 14px; padding: 16px 20px; margin: 24px 0;
+           border: 1px solid var(--line); line-height: 1.6; }
+
+  #game { display: none; padding: 16px 24px 40px; }
+  .alert { background: linear-gradient(90deg, #4c0d0d, #2a0b12); border: 1px solid var(--red);
+           border-radius: 12px; padding: 14px 18px; display: flex; gap: 14px; align-items: center;
+           animation: pulse 1.6s infinite; }
+  .alert .big { font-size: 30px; }
+  .alert b { color: #fecaca; }
+  @keyframes pulse { 50% { box-shadow: 0 0 0 6px rgba(239,68,68,.15); } }
+  .layout { display: grid; grid-template-columns: 1.15fr 1fr; gap: 16px; margin-top: 16px; }
+  @media (max-width: 1100px) { .layout { grid-template-columns: 1fr; } }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
+  .panel h4 { margin: 0 0 10px; font-size: 14px; color: var(--muted); text-transform: uppercase;
+              letter-spacing: .06em; }
+  .charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; }
+  .chart { background: var(--panel2); border-radius: 10px; padding: 10px; }
+  .chart .t { font-size: 13px; color: var(--muted); display: flex; justify-content: space-between; }
+  .chart .t b { color: var(--text); font-family: var(--mono); }
+  .logs, .term-out { font-family: var(--mono); font-size: 12.5px; line-height: 1.55;
+                     background: #070c17; border-radius: 10px; padding: 10px 12px;
+                     max-height: 230px; overflow: auto; white-space: pre-wrap; word-break: break-word; }
+  .lvl-ERROR, .lvl-CRIT { color: #fca5a5; }
+  .lvl-WARN { color: #fcd34d; }
+  .lvl-INFO { color: #93c5fd; }
+  .chat .msg { display: flex; gap: 10px; margin-bottom: 10px; }
+  .chat .ava { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center;
+               background: var(--panel2); flex: none; }
+  .chat .who { font-size: 12px; color: var(--muted); }
+  .chat .txt { background: var(--panel2); padding: 8px 12px; border-radius: 10px; font-size: 14px; }
+  .term-out { max-height: 340px; min-height: 220px; }
+  .term-in { display: flex; gap: 8px; margin-top: 8px; font-family: var(--mono); align-items: center; }
+  .term-in span { color: var(--green); }
+  .term-in input { flex: 1; font-family: var(--mono); background: #070c17; }
+  .prompt { color: var(--green); }
+  .cmdhint { font-size: 12px; color: var(--muted); margin-top: 6px; }
+  .cmdhint code { cursor: pointer; background: var(--panel2); padding: 1px 6px; border-radius: 6px;
+                  margin: 2px; display: inline-block; }
+  .answer label { display: block; padding: 8px 10px; border-radius: 8px; cursor: pointer; margin: 4px 0;
+                  background: var(--panel2); border: 1px solid transparent; font-size: 14px; }
+  .answer label:hover { border-color: var(--line); }
+  .answer h5 { margin: 14px 0 6px; font-size: 15px; }
+  .answer input[type=radio] { margin-right: 8px; }
+  .feedback { margin-top: 10px; font-size: 14px; }
+  .ok { color: var(--green); } .bad { color: var(--red); }
+  #result { display: none; max-width: 900px; margin: 30px auto; padding: 0 24px; }
+  #result .score { font-size: 64px; font-weight: 800; color: var(--green); margin: 0; }
+  textarea { width: 100%; min-height: 260px; font-family: var(--mono); font-size: 13px; color: var(--text);
+             background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🛠️ Симулятор інцидентів · DevOps-лабораторія НН ІТС</h1>
+  <div class="spacer"></div>
+  <span class="pill" id="teamPill">Команда: —</span>
+  <span class="pill" id="timer">⏱ 00:00</span>
+  <span class="pill" id="scorePill">⭐ 100</span>
+</header>
+
+<section id="start">
+  <h2>Сервіс упав о 3-й ночі. Ви — черговий інженер.</h2>
+  <p class="lead">Оберіть інцидент, розслідуйте його за графіками, журналами, чатом колег і терміналом — і поверніть сервіс до життя.</p>
+  <div style="display:flex;gap:10px;align-items:center;margin:18px 0;flex-wrap:wrap">
+    <label for="team">Назва команди:</label>
+    <input type="text" id="team" placeholder="Наприклад: Нічні Сови" maxlength="30">
+  </div>
+  <div class="grid" id="scenarioList"></div>
+  <div class="rules">
+    <b>Правила гри</b><br>
+    • На старті у вас <b>100 балів</b>. Підказка — <b>−10</b>, неправильна відповідь — <b>−5</b>.<br>
+    • За кожні 2 хвилини розслідування — <b>−1</b> бал (користувачі чекають!).<br>
+    • Терміналом можна користуватися скільки завгодно — це безкоштовно. Почніть з команди <code>help</code>.<br>
+    • Наприкінці ваша команда пише <b>постмортем</b> і презентує його іншим.
+  </div>
+</section>
+
+<section id="game">
+  <div class="alert">
+    <div class="big">🚨</div>
+    <div>
+      <div><b id="alertTitle"></b></div>
+      <div id="alertText" style="font-size:14px;color:#fecaca"></div>
+    </div>
+    <div class="spacer" style="flex:1"></div>
+    <button class="warn" id="hintBtn">💡 Підказка (−10)</button>
+  </div>
+
+  <div class="layout">
+    <div style="display:grid;gap:16px;align-content:start">
+      <div class="panel">
+        <h4>📈 Моніторинг (останні 3 години)</h4>
+        <div class="charts" id="charts"></div>
+      </div>
+      <div class="panel">
+        <h4>🖥️ Термінал сервера</h4>
+        <div class="term-out" id="termOut"></div>
+        <form class="term-in" id="termForm" autocomplete="off">
+          <span id="promptLabel"></span>
+          <input type="text" id="termInput" spellcheck="false" placeholder="введіть команду, наприклад help">
+        </form>
+        <div class="cmdhint" id="cmdHint"></div>
+      </div>
+    </div>
+    <div style="display:grid;gap:16px;align-content:start">
+      <div class="panel">
+        <h4>📜 Журнал подій (логи)</h4>
+        <div class="logs" id="logs"></div>
+      </div>
+      <div class="panel chat">
+        <h4>💬 Чат команди</h4>
+        <div id="chat"></div>
+      </div>
+      <div class="panel answer">
+        <h4>🧩 Ваш висновок</h4>
+        <form id="answerForm">
+          <h5>1. Що стало причиною збою?</h5>
+          <div id="qCause"></div>
+          <h5>2. Що робимо прямо зараз, щоб відновити сервіс?</h5>
+          <div id="qFix"></div>
+          <h5>3. Як зробити, щоб це не повторилося?</h5>
+          <div id="qPrevent"></div>
+          <div style="margin-top:12px"><button class="primary" type="submit">Закрити інцидент ✅</button></div>
+          <div class="feedback" id="feedback"></div>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="result">
+  <h2>🎉 Інцидент закрито!</h2>
+  <p class="score" id="finalScore"></p>
+  <p id="finalMeta" style="color:var(--muted)"></p>
+  <h3>📝 Постмортем (доповніть і презентуйте)</h3>
+  <textarea id="postmortem"></textarea>
+  <div style="margin-top:12px;display:flex;gap:10px">
+    <button id="copyBtn">📋 Скопіювати</button>
+    <button class="primary" onclick="location.reload()">Наступний інцидент ▶</button>
+  </div>
+</section>
+
+<script>
+"use strict";
+
+/* ---------- Генерація даних для графіків ---------- */
+// 36 точок = 3 години по 5 хвилин, остання точка — 03:00
+const N = 36;
+function series(base, noise, events) {
+  const out = [];
+  let seed = base * 7 + noise * 13;
+  const rnd = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
+  for (let i = 0; i < N; i++) {
+    let v = base + (rnd() - 0.5) * noise;
+    for (const e of events) v = e(i, v);
+    out.push(Math.max(0, v));
+  }
+  return out;
+}
+const after = (k, fn) => (i, v) => (i >= k ? fn(i, v) : v);
+const ramp = (from, to, start, end) => (i, v) =>
+  i < start ? v : i >= end ? to : from + ((to - from) * (i - start)) / (end - start);
+
+/* ---------- Сценарії ---------- */
+const SCENARIOS = [
+  {
+    id: "disk",
+    tag: "Рівень: легкий",
+    title: "Мем-Галерея не зберігає меми",
+    teaser: "Користувачі не можуть завантажити картинки, сайт показує помилку 500.",
+    alertTitle: "[CRITICAL] memes.example — помилки HTTP 500 > 40%",
+    alertText: "Почалось о 02:40. Сервіс частково недоступний. Користувачі пишуть у підтримку.",
+    host: "memes-web-01",
+    charts: [
+      { name: "Помилки HTTP 5xx", unit: "%", max: 100, warn: 5,
+        data: series(0.6, 0.8, [after(28, (i) => 38 + (i % 3) * 4)]) },
+      { name: "Диск /var заповнено", unit: "%", max: 100, warn: 85,
+        data: series(70, 0.3, [ramp(70, 100, 6, 28)]) },
+      { name: "Процесор (CPU)", unit: "%", max: 100, warn: 85, data: series(22, 8, []) },
+      { name: "Оперативна пам'ять", unit: "%", max: 100, warn: 90, data: series(48, 3, []) },
+    ],
+    logs: [
+      ["INFO", "00:05:12 app: logging level set to DEBUG by admin"],
+      ["INFO", "00:05:13 app: DEBUG request headers: {...} body: {...} (4.2 MB)"],
+      ["WARN", "01:58:40 node-exporter: filesystem /var usage 92%"],
+      ["WARN", "02:31:07 node-exporter: filesystem /var usage 99%"],
+      ["ERROR", "02:40:02 app: cannot save upload meme_88412.png: OSError: [Errno 28] No space left on device"],
+      ["ERROR", "02:40:03 nginx: upstream returned 500 for POST /upload"],
+      ["ERROR", "02:41:15 app: failed to write session file: No space left on device"],
+      ["ERROR", "02:59:58 app: cannot save upload meme_88530.png: OSError: [Errno 28] No space left on device"],
+    ],
+    chat: [
+      ["👩‍💻", "Оля (розробниця), 23:58", "Ввімкнула детальне логування DEBUG, щоб зловити той баг з лайками. Завтра вимкну 🙂"],
+      ["🧑‍💼", "Максим (підтримка), 02:52", "Нам пишуть десятки людей: «не можу завантажити мем, помилка 500». Що відбувається??"],
+      ["🤖", "Бот моніторингу, 02:40", "🔴 FIRING: HighErrorRate memes.example"],
+    ],
+    commands: {
+      "df -h": `Filesystem      Size  Used Avail Use% Mounted on
+/dev/sda1        20G  6.1G   13G  32% /
+/dev/sdb1        50G   50G     0 100% /var
+tmpfs           2.0G     0  2.0G   0% /dev/shm`,
+      "du -sh /var/*": `1.2G\t/var/cache
+48G\t/var/log
+512M\t/var/lib
+4.0K\t/var/tmp`,
+      "du -sh /var/log/*": `47G\t/var/log/app
+640M\t/var/log/nginx
+12M\t/var/log/syslog`,
+      "ls -lh /var/log/app": `total 47G
+-rw-r--r-- 1 app app 1.1G Dec  6 23:59 app.log.1
+-rw-r--r-- 1 app app  46G Dec  7 02:59 app.log`,
+      "tail /var/log/app/app.log": `02:59:57 DEBUG request headers: {"user-agent": "...", ...} body: <4.1 MB binary>
+02:59:58 ERROR cannot save upload meme_88530.png: OSError: [Errno 28] No space left on device
+02:59:58 DEBUG request headers: {"user-agent": "...", ...} body: <3.8 MB binary>`,
+      "free -h": `               total   used   free  shared  buff/cache  available
+Mem:           3.8Gi  1.8Gi  0.9Gi   12Mi      1.1Gi      1.8Gi
+Swap:             0B     0B     0B`,
+      "systemctl status app": `● app.service - Meme Gallery
+     Active: active (running) since Mon 2026-12-01 10:12:44; 5 days ago`,
+      "curl -i localhost": `HTTP/1.1 200 OK   (головна сторінка відкривається)`,
+      "curl -i -X POST localhost/upload": `HTTP/1.1 500 Internal Server Error
+{"error": "No space left on device"}`,
+      "ping 8.8.8.8": `64 bytes from 8.8.8.8: icmp_seq=1 ttl=117 time=11.8 ms
+--- 4 packets transmitted, 4 received, 0% packet loss`,
+    },
+    hints: [
+      "Подивіться уважно на графіки: який з них дійшов до 100% саме тоді, коли почались помилки?",
+      "Спробуйте команди df -h та du -sh /var/log/* — що займає місце?",
+      "Хто і що змінив учора ввечері? Перечитайте чат.",
+    ],
+    q: {
+      cause: [
+        ["Хакерська атака на сервер", false],
+        ["Диск переповнений гігантським файлом логів (DEBUG-логування)", true],
+        ["Закінчилась оперативна пам'ять", false],
+        ["Зламався інтернет у дата-центрі", false],
+      ],
+      fix: [
+        ["Перезавантажити сервер і сподіватися", false],
+        ["Вимкнути DEBUG, стиснути/видалити старий лог, звільнити місце", true],
+        ["Купити новий сервер", false],
+        ["Видалити всі меми користувачів, щоб звільнити місце", false],
+      ],
+      prevent: [
+        ["Заборонити розробникам заходити на сервер", false],
+        ["Ротація логів (logrotate) + алерт, коли диск заповнений на 80%", true],
+        ["Ніколи нічого не логувати", false],
+        ["Збільшити диск у 10 разів і забути", false],
+      ],
+    },
+    postmortem: {
+      what: "З 02:40 до ~03:15 користувачі не могли завантажувати меми (HTTP 500).",
+      cause: "Увечері ввімкнули DEBUG-логування. За 3 години лог-файл виріс до 46 ГБ і заповнив диск /var на 100%. Застосунок не міг записати файли.",
+      fix: "Повернули рівень логування INFO, стиснули і перенесли старий лог, звільнили місце на диску.",
+      prevent: "Налаштувати logrotate; алерт на заповнення диска > 80% (а не 99%); тимчасові зміни — з нагадуванням про повернення.",
+    },
+  },
+  {
+    id: "ssl",
+    tag: "Рівень: середній",
+    title: "Онлайн-школа «не захищена»",
+    teaser: "Учні відкривають сайт і бачать червоне попередження браузера.",
+    alertTitle: "[CRITICAL] school.example — відвідуваність впала на 95%",
+    alertText: "Почалось рівно опівночі. Сервер працює, але користувачі на сайт не потрапляють.",
+    host: "school-proxy-01",
+    charts: [
+      { name: "Відвідувачів за хвилину", unit: "", max: 400, warn: null,
+        data: series(160, 30, [after(12, (i, v) => v * 0.05)]) },
+      { name: "Процесор (CPU)", unit: "%", max: 100, warn: 85,
+        data: series(30, 6, [after(12, (i, v) => v * 0.3)]) },
+      { name: "Помилки TLS-рукостискання", unit: "/хв", max: 200, warn: 10,
+        data: series(0.5, 0.6, [after(12, () => 150)]) },
+      { name: "Диск", unit: "%", max: 100, warn: 85, data: series(41, 0.4, []) },
+    ],
+    logs: [
+      ["INFO", "23:59:41 nginx: GET /lessons/math 200"],
+      ["WARN", "00:00:03 nginx: SSL_do_handshake() failed (SSL: error:0A000415:SSL routines::sslv3 alert certificate expired)"],
+      ["WARN", "00:00:05 nginx: SSL_do_handshake() failed (... certificate expired) while SSL handshaking, client: 93.x.x.x"],
+      ["WARN", "00:12:44 nginx: SSL_do_handshake() failed (... certificate expired) ×1840"],
+      ["INFO", "02:58:10 nginx: worker process is running normally"],
+    ],
+    chat: [
+      ["🧑‍🏫", "Ірина (вчителька), 02:31", "Готую урок на ранок — браузер пише «Ваше з'єднання не захищене» і не пускає на сайт 😱"],
+      ["🧑‍💻", "Денис (адмін), 02:40", "Сервер живий, nginx працює, процесор майже на нулі. Дивно..."],
+      ["👴", "Архів пошти, 3 місяці тому", "Нагадування: сертифікат school.example спливає 7 грудня. Продовжував Петро, але він уже не працює в компанії."],
+    ],
+    commands: {
+      "date": "Mon Dec  7 03:00:12 EET 2026",
+      "curl -i https://school.example": `curl: (60) SSL certificate problem: certificate has expired
+More details here: https://curl.se/docs/sslcerts.html`,
+      "curl -i http://school.example": `HTTP/1.1 301 Moved Permanently
+Location: https://school.example/`,
+      "openssl s_client -connect school.example:443": `CONNECTED(00000003)
+depth=0 CN = school.example
+verify error:num=10:certificate has expired
+notBefore=Sep  8 00:00:00 2026 GMT
+notAfter=Dec  6 23:59:59 2026 GMT`,
+      "systemctl status nginx": `● nginx.service - A high performance web server
+     Active: active (running) since Tue 2026-11-24 08:00:01; 1 weeks 6 days ago`,
+      "crontab -l": `no crontab for root`,
+      "ls /etc/ssl/school": `school.example.crt  school.example.key  README_ПРОДОВЖУВАТИ_ВРУЧНУ.txt`,
+      "df -h": `Filesystem      Size  Used Avail Use% Mounted on
+/dev/sda1        40G   16G   24G  41% /`,
+      "ping 8.8.8.8": `--- 4 packets transmitted, 4 received, 0% packet loss`,
+    },
+    hints: [
+      "Коли саме все почалось? Чи є щось особливе в цьому моменті часу?",
+      "Помилки виникають під час «рукостискання» TLS — що в ньому бере участь?",
+      "Спробуйте openssl s_client -connect school.example:443 та порівняйте з командою date.",
+    ],
+    q: {
+      cause: [
+        ["Сервер перевантажений відвідувачами", false],
+        ["Сайт зламали хакери", false],
+        ["Сплив термін дії SSL-сертифіката, а продовжувати було нікому", true],
+        ["Впав nginx", false],
+      ],
+      fix: [
+        ["Вимкнути HTTPS і працювати по HTTP", false],
+        ["Перевипустити сертифікат (напр. Let's Encrypt) і перезавантажити nginx", true],
+        ["Попросити учнів натискати «Все одно перейти»", false],
+        ["Перезавантажити сервер", false],
+      ],
+      prevent: [
+        ["Записати дату в календар Петра", false],
+        ["Автоматичне продовження (certbot/cert-manager) + алерт за 21 день до кінця", true],
+        ["Купувати сертифікат одразу на 100 років", false],
+        ["Нічого — таке буває раз на рік", false],
+      ],
+    },
+    postmortem: {
+      what: "З 00:00 до ~03:20 сайт онлайн-школи був недоступний: браузери блокували з'єднання.",
+      cause: "SSL-сертифікат сплив 6 грудня о 23:59. Продовження виконувалось вручну людиною, яка звільнилась; автоматизації та моніторингу терміну дії не було.",
+      fix: "Перевипустили сертифікат, перезавантажили nginx.",
+      prevent: "Автоматичне продовження сертифікатів; алерт за 21 день до закінчення; знання — в документації, а не в голові однієї людини.",
+    },
+  },
+  {
+    id: "deploy",
+    tag: "Рівень: середній",
+    title: "Гра не пускає гравців після оновлення",
+    teaser: "Після нічного релізу v2.3 сервери гри відповідають «502 Bad Gateway».",
+    alertTitle: "[CRITICAL] api.game.example — 502 Bad Gateway 100%",
+    alertText: "Почалось о 02:47. Жоден гравець не може зайти в гру.",
+    host: "game-api-01",
+    deployAt: 33,
+    charts: [
+      { name: "Помилки HTTP 5xx", unit: "%", max: 100, warn: 5,
+        data: series(0.4, 0.5, [after(33, () => 100)]) },
+      { name: "Гравців онлайн", unit: "", max: 3000, warn: null,
+        data: series(2100, 200, [ramp(2100, 1600, 0, 33), after(33, (i) => 40 - (i - 33) * 10)]) },
+      { name: "CPU застосунку", unit: "%", max: 100, warn: 85,
+        data: series(55, 10, [after(33, () => 2)]) },
+      { name: "Диск", unit: "%", max: 100, warn: 85, data: series(37, 0.3, []) },
+    ],
+    logs: [
+      ["INFO", "02:45:02 deploy: розгортання версії v2.3 розпочато (автор: andriy)"],
+      ["INFO", "02:46:58 game-api: Server started. Listening on port 8081"],
+      ["INFO", "02:47:00 deploy: розгортання v2.3 завершено ✔"],
+      ["ERROR", "02:47:01 nginx: connect() failed (111: Connection refused) while connecting to upstream, upstream: \"http://127.0.0.1:8080/login\""],
+      ["ERROR", "02:47:01 nginx: connect() failed (111: Connection refused) ... upstream: \"http://127.0.0.1:8080/match\""],
+      ["ERROR", "02:59:59 nginx: connect() failed (111: Connection refused) ×48210"],
+    ],
+    chat: [
+      ["🧑‍💻", "Андрій (розробник), 02:47", "Задеплоїв v2.3, все зелене ✅ Я спати 😴"],
+      ["🎮", "Модератор спільноти, 02:55", "Discord вибухнув: «502 Bad Gateway», ніхто не може зайти"],
+      ["🤖", "Бот моніторингу, 02:47", "🔴 FIRING: GameAPIDown api.game.example"],
+    ],
+    commands: {
+      "git log --oneline -3": `a91f3c2 (HEAD, tag: v2.3) Новий режим гри + змінив порт на 8081 (тестував локально)
+5d2e7b0 (tag: v2.2) Виправлено баг з рейтингом
+c0ffee1 Оновлено бібліотеки`,
+      "curl -i localhost": `HTTP/1.1 502 Bad Gateway
+Server: nginx`,
+      "curl -i localhost:8081/health": `HTTP/1.1 200 OK
+{"status": "ok", "version": "v2.3"}`,
+      "ss -tlnp": `State   Local Address:Port   Process
+LISTEN  0.0.0.0:80           nginx
+LISTEN  0.0.0.0:8081         game-api`,
+      "cat /etc/nginx/conf.d/game.conf": `upstream game_api {
+    server 127.0.0.1:8080;
+}
+server {
+    listen 80;
+    location / { proxy_pass http://game_api; }
+}`,
+      "systemctl status game-api": `● game-api.service - Game API
+     Active: active (running) since Mon 2026-12-07 02:46:57; 13min ago`,
+      "df -h": `Filesystem      Size  Used Avail Use% Mounted on
+/dev/sda1        80G   30G   50G  37% /`,
+      "ping 8.8.8.8": `--- 4 packets transmitted, 4 received, 0% packet loss`,
+    },
+    hints: [
+      "Збій почався секунда в секунду з якоюсь подією. З якою? (журнал і чат)",
+      "Порівняйте: на якому порту слухає застосунок, а куди nginx пересилає запити?",
+      "Спробуйте ss -tlnp і cat /etc/nginx/conf.d/game.conf",
+    ],
+    q: {
+      cause: [
+        ["DDoS-атака на сервери гри", false],
+        ["У новій версії змінили порт (8081), а nginx шле запити на старий (8080)", true],
+        ["Закінчилось місце на диску", false],
+        ["Застосунок не запустився", false],
+      ],
+      fix: [
+        ["Відкотити реліз на v2.2 (rollback), потім спокійно розібратися", true],
+        ["Будити всіх розробників і писати новий код о 3-й ночі", false],
+        ["Перезавантажити nginx", false],
+        ["Вимкнути гру до ранку", false],
+      ],
+      prevent: [
+        ["Заборонити релізи назавжди", false],
+        ["Автоматична перевірка після деплою (smoke test) + автоматичний rollback; не релізити вночі наодинці", true],
+        ["Звільнити Андрія", false],
+        ["Тестувати тільки на своєму ноутбуці", false],
+      ],
+    },
+    postmortem: {
+      what: "З 02:47 до ~03:10 жоден гравець не міг зайти в гру (502 Bad Gateway).",
+      cause: "Реліз v2.3 змінив порт застосунку з 8080 на 8081 (для локальних тестів). Конфігурацію nginx не змінили, тому всі запити йшли «в нікуди». Конвеєр не перевірив роботу сервісу після розгортання.",
+      fix: "Відкотили на v2.2, сервіс відновився за 2 хвилини.",
+      prevent: "Smoke-тест після деплою в конвеєрі; автоматичний rollback; порт — у спільній конфігурації; не релізити вночі без чергового. Постмортем без звинувачень: винна відсутність перевірки, а не Андрій.",
+    },
+  },
+  {
+    id: "network",
+    tag: "Рівень: складний",
+    title: "Доставка їжі «зависла»",
+    teaser: "Додаток крутить «завантаження» хвилинами, потім показує помилку 504.",
+    alertTitle: "[CRITICAL] food.example — час відповіді > 30 с, помилки 504",
+    alertText: "Почалось о 02:20. Сервери застосунку в дата-центрі DC1 працюють, база даних — у DC2.",
+    host: "food-app-dc1-01",
+    charts: [
+      { name: "Час відповіді API", unit: "с", max: 35, warn: 2,
+        data: series(0.3, 0.15, [after(24, () => 30)]) },
+      { name: "Втрата пакетів DC1↔DC2", unit: "%", max: 100, warn: 5,
+        data: series(0.2, 0.3, [after(24, () => 100)]) },
+      { name: "CPU застосунку", unit: "%", max: 100, warn: 85, data: series(35, 8, [after(24, () => 6)]) },
+      { name: "Доступність інтернету", unit: "%", max: 100, warn: null, data: series(99.8, 0.3, []) },
+    ],
+    logs: [
+      ["INFO", "02:19:40 app: order #551203 created"],
+      ["WARN", "02:20:11 router-dc1: interface tunnel-dc2 changed state to DOWN"],
+      ["ERROR", "02:20:41 app: psycopg.OperationalError: connection timeout expired (host=db.dc2.internal port=5432)"],
+      ["ERROR", "02:20:42 nginx: upstream timed out (110) while reading response header, 504 Gateway Timeout"],
+      ["ERROR", "02:59:30 app: psycopg.OperationalError: connection timeout expired (host=db.dc2.internal) ×9120"],
+      ["INFO", "02:59:59 app: health check /health → 200 (застосунок живий, бази не бачить)"],
+    ],
+    chat: [
+      ["📧", "Лист від провайдера (тиждень тому, непрочитаний)", "Планові роботи на магістральному каналі Київ — Львів: 7 грудня з 02:00 до 06:00. Можливі перерви зв'язку."],
+      ["🧑‍💻", "Сергій (бекенд), 02:35", "Код не змінювали з п'ятниці. Застосунок живий, але база не відповідає."],
+      ["🧑‍🔧", "Ліна (мережі), 02:50", "У нас між DC1 і DC2 є резервний канал через іншого провайдера, але перемикання — вручну 🤔"],
+    ],
+    commands: {
+      "ping db.dc2.internal": `PING db.dc2.internal (10.20.0.15) 56(84) bytes of data.
+--- db.dc2.internal ping statistics ---
+5 packets transmitted, 0 received, 100% packet loss`,
+      "traceroute db.dc2.internal": ` 1  router-dc1 (10.10.0.1)  0.4 ms
+ 2  * * *
+ 3  * * *
+ 4  * * *`,
+      "ping 8.8.8.8": `64 bytes from 8.8.8.8: icmp_seq=1 ttl=117 time=9.6 ms
+--- 4 packets transmitted, 4 received, 0% packet loss`,
+      "ip link": `1: lo: <LOOPBACK,UP>
+2: eth0: <BROADCAST,UP,LOWER_UP>
+3: tunnel-dc2: <POINTOPOINT,DOWN>        ← основний канал
+4: tunnel-dc2-backup: <POINTOPOINT,UP>   ← резервний канал (маршрут не налаштовано)`,
+      "ip route": `default via 10.10.0.1 dev eth0
+10.20.0.0/16 dev tunnel-dc2 metric 10     (лише основний канал!)`,
+      "curl -i localhost/health": `HTTP/1.1 200 OK
+{"status":"ok"}`,
+      "curl -i localhost/api/orders": `HTTP/1.1 504 Gateway Time-out`,
+      "df -h": `Filesystem      Size  Used Avail Use% Mounted on
+/dev/sda1        60G   21G   39G  35% /`,
+      "systemctl status app": `● app.service - Food delivery API
+     Active: active (running) since Fri 2026-12-04 18:20:31; 2 days ago`,
+    },
+    hints: [
+      "Застосунок живий, інтернет є. До чого саме застосунок не може «достукатися»?",
+      "Спробуйте ping та traceroute до db.dc2.internal — де обривається шлях?",
+      "Подивіться ip link та ip route. Чи є інший шлях до DC2? І перечитайте пошту 📧",
+    ],
+    q: {
+      cause: [
+        ["Помилка в коді застосунку", false],
+        ["База даних видалена", false],
+        ["Обрив основного каналу зв'язку між дата-центрами (роботи провайдера), а резерв не ввімкнувся", true],
+        ["Закінчився інтернет-трафік", false],
+      ],
+      fix: [
+        ["Перемкнути маршрут до DC2 на резервний канал", true],
+        ["Перезапустити застосунок", false],
+        ["Подзвонити провайдеру і чекати до 06:00", false],
+        ["Перевстановити базу даних", false],
+      ],
+      prevent: [
+        ["Автоматичне перемикання на резервний канал (динамічна маршрутизація, напр. OSPF/BGP) + читати листи провайдерів", true],
+        ["Перенести все в один дата-центр", false],
+        ["Заборонити провайдерам ремонти", false],
+        ["Збільшити таймаут з 30 до 300 секунд", false],
+      ],
+    },
+    postmortem: {
+      what: "З 02:20 до ~03:25 замовлення не оформлювались: таймаути та помилки 504.",
+      cause: "Провайдер проводив планові роботи на магістральному каналі DC1↔DC2. Резервний канал був, але маршрут на нього не налаштований і перемикання вручну. Лист-попередження ніхто не прочитав.",
+      fix: "Вручну перемкнули маршрут 10.20.0.0/16 на tunnel-dc2-backup — зв'язок з базою відновився.",
+      prevent: "Динамічна маршрутизація з автоматичним перемиканням; алерт на стан каналу; листи провайдерів — у тікет-систему; навчання команди з перемикання.",
+    },
+  },
+];
+
+/* ---------- Стан гри ---------- */
+let S = null;               // поточний сценарій
+let score = 100, hintsUsed = 0, wrong = 0, startTs = 0, timerId = null;
+const $ = (id) => document.getElementById(id);
+const esc = (s) => s.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+
+function renderScenarioList() {
+  $("scenarioList").innerHTML = SCENARIOS.map((s, i) => `
+    <div class="scn" data-i="${i}">
+      <div class="tag">${s.tag}</div>
+      <h3>${s.title}</h3>
+      <p>${s.teaser}</p>
+    </div>`).join("");
+  document.querySelectorAll(".scn").forEach((el) =>
+    el.addEventListener("click", () => startGame(SCENARIOS[+el.dataset.i])));
+}
+
+function updateScore() {
+  const minutes = Math.floor((Date.now() - startTs) / 60000);
+  const current = Math.max(0, score - Math.floor(minutes / 2));
+  $("scorePill").textContent = "⭐ " + current;
+  return current;
+}
+
+function tick() {
+  const sec = Math.floor((Date.now() - startTs) / 1000);
+  $("timer").textContent = "⏱ " + String(Math.floor(sec / 60)).padStart(2, "0") + ":" + String(sec % 60).padStart(2, "0");
+  updateScore();
+}
+
+function chartSVG(c, deployAt) {
+  const W = 260, H = 90, P = 4;
+  const max = c.max;
+  const x = (i) => P + (i * (W - 2 * P)) / (N - 1);
+  const y = (v) => H - P - (Math.min(v, max) / max) * (H - 2 * P);
+  const pts = c.data.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
+  const last = c.data[N - 1];
+  const bad = c.warn !== null && last >= c.warn;
+  const color = bad ? "#ef4444" : "#22c55e";
+  const warnLine = c.warn !== null
+    ? `<line x1="${P}" x2="${W - P}" y1="${y(c.warn)}" y2="${y(c.warn)}" stroke="#f59e0b" stroke-dasharray="4 4" stroke-width="1"/>`
+    : "";
+  const deploy = deployAt !== undefined
+    ? `<line x1="${x(deployAt)}" x2="${x(deployAt)}" y1="0" y2="${H}" stroke="#60a5fa" stroke-width="1.5"/>
+       <text x="${x(deployAt) - 4}" y="12" fill="#60a5fa" font-size="10" text-anchor="end">деплой v2.3</text>`
+    : "";
+  const fmt = (v) => (v >= 100 ? Math.round(v) : v.toFixed(1)) + c.unit;
+  return `<div class="chart">
+    <div class="t">${c.name}<b style="color:${color}">${fmt(last)}</b></div>
+    <svg viewBox="0 0 ${W} ${H}" width="100%" height="90" preserveAspectRatio="none">
+      ${warnLine}${deploy}
+      <polyline points="${pts}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round"/>
+    </svg>
+    <div class="t" style="font-size:11px"><span>00:00</span><span>01:30</span><span>03:00</span></div>
+  </div>`;
+}
+
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function renderQuestion(containerId, name, options) {
+  $(containerId).innerHTML = shuffle(options.map((o, i) => ({ text: o[0], i })))
+    .map((o) => `<label><input type="radio" name="${name}" value="${o.i}">${esc(o.text)}</label>`).join("");
+}
+
+function termPrint(html) {
+  const out = $("termOut");
+  out.innerHTML += html + "\n";
+  out.scrollTop = out.scrollHeight;
+}
+
+const GENERIC = {
+  "whoami": () => "oncall-engineer",
+  "hostname": () => S.host,
+  "uptime": () => " 03:00:12 up 6 days,  4:12,  1 user,  load average: 0.31, 0.28, 0.25",
+  "date": () => "Mon Dec  7 03:00:12 EET 2026",
+  "ls": () => "app  logs  README.md",
+  "cat README.md": () => "Інструкція чергового: 1) не панікуй  2) дивись графіки  3) читай логи  4) спитай колег  5) записуй, що робиш",
+};
+
+function runCommand(raw) {
+  const cmd = raw.trim().replace(/\s+/g, " ");
+  termPrint(`<span class="prompt">${S.host}$</span> ${esc(cmd)}`);
+  if (!cmd) return;
+  if (cmd === "clear") { $("termOut").innerHTML = ""; return; }
+  if (cmd === "help") {
+    const all = Object.keys(S.commands).concat(Object.keys(GENERIC)).filter((c, i, a) => a.indexOf(c) === i);
+    termPrint("Доступні команди на цьому сервері:\n  " + all.join("\n  ") + "\n  clear");
+    return;
+  }
+  const out = S.commands[cmd] ?? (GENERIC[cmd] && GENERIC[cmd]());
+  if (out !== undefined) termPrint(esc(out));
+  else termPrint(esc(`${cmd.split(" ")[0]}: команда не знайдена або недоступна на цьому сервері (введіть help)`));
+}
+
+function startGame(scn) {
+  S = scn;
+  const team = $("team").value.trim() || "Без назви";
+  $("teamPill").textContent = "Команда: " + team;
+  $("start").style.display = "none";
+  $("game").style.display = "block";
+  $("alertTitle").textContent = S.alertTitle;
+  $("alertText").textContent = S.alertText;
+  $("charts").innerHTML = S.charts.map((c, i) => chartSVG(c, i === 0 || i === 1 ? S.deployAt : undefined)).join("");
+  $("logs").innerHTML = S.logs.map(([l, t]) => `<span class="lvl-${l}">[${l}]</span> ${esc(t)}`).join("\n");
+  $("chat").innerHTML = S.chat.map(([a, w, t]) =>
+    `<div class="msg"><div class="ava">${a}</div><div><div class="who">${esc(w)}</div><div class="txt">${esc(t)}</div></div></div>`).join("");
+  $("promptLabel").textContent = S.host + "$";
+  termPrint(`Підключено до ${S.host}. Введіть <b>help</b>, щоб побачити доступні команди.`);
+  const quick = Object.keys(S.commands).slice(0, 4);
+  $("cmdHint").innerHTML = "Спробуйте: " + quick.map((c) => `<code>${esc(c)}</code>`).join(" ");
+  document.querySelectorAll("#cmdHint code").forEach((el) =>
+    el.addEventListener("click", () => { runCommand(el.textContent); $("termInput").focus(); }));
+  renderQuestion("qCause", "cause", S.q.cause);
+  renderQuestion("qFix", "fix", S.q.fix);
+  renderQuestion("qPrevent", "prevent", S.q.prevent);
+  startTs = Date.now();
+  timerId = setInterval(tick, 1000);
+  $("termInput").focus();
+}
+
+$("termForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  runCommand($("termInput").value);
+  $("termInput").value = "";
+});
+
+$("hintBtn").addEventListener("click", () => {
+  if (hintsUsed >= S.hints.length) { alert("Підказки закінчились — ви впораєтесь! 💪"); return; }
+  score -= 10;
+  const h = S.hints[hintsUsed++];
+  termPrint(`<span style="color:#f59e0b">💡 Підказка ${hintsUsed}/${S.hints.length}: ${esc(h)}</span>`);
+  updateScore();
+});
+
+$("answerForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const fd = new FormData(e.target);
+  const parts = [["cause", "причина"], ["fix", "відновлення"], ["prevent", "запобігання"]];
+  if (parts.some(([k]) => fd.get(k) === null)) {
+    $("feedback").innerHTML = `<span class="bad">Дайте відповідь на всі три питання.</span>`;
+    return;
+  }
+  const wrongParts = parts.filter(([k]) => !S.q[k][+fd.get(k)][1]).map(([, label]) => label);
+  if (wrongParts.length) {
+    score -= 5 * wrongParts.length;
+    wrong += wrongParts.length;
+    updateScore();
+    $("feedback").innerHTML = `<span class="bad">❌ Не зовсім: перевірте «${wrongParts.join("», «")}». −${5 * wrongParts.length} балів. Шукайте докази в терміналі та логах!</span>`;
+    return;
+  }
+  finish();
+});
+
+function finish() {
+  clearInterval(timerId);
+  const final = updateScore();
+  const sec = Math.floor((Date.now() - startTs) / 1000);
+  const mm = Math.floor(sec / 60), ss = sec % 60;
+  $("game").style.display = "none";
+  $("result").style.display = "block";
+  $("finalScore").textContent = "⭐ " + final + " балів";
+  $("finalMeta").textContent = `Час розслідування: ${mm} хв ${ss} с · підказок: ${hintsUsed} · помилкових відповідей: ${wrong}`;
+  const p = S.postmortem;
+  $("postmortem").value =
+`ПОСТМОРТЕМ: ${S.title}
+Команда: ${$("team").value.trim() || "Без назви"}
+Дата: 07.12.2026
+
+1. Що сталося (вплив на користувачів):
+${p.what}
+
+2. Хронологія (доповніть: що ви бачили і в якому порядку перевіряли):
+- 03:00 — отримали алерт «${S.alertTitle}»
+-
+-
+
+3. Першопричина:
+${p.cause}
+
+4. Як відновили сервіс:
+${p.fix}
+
+5. Що зробимо, щоб не повторилося:
+${p.prevent}
+
+6. Чого ми навчилися (своїми словами):
+-
+
+Пам'ятайте: постмортем — без звинувачень. Шукаємо слабке місце в системі, а не винну людину.`;
+}
+
+$("copyBtn").addEventListener("click", () => {
+  navigator.clipboard.writeText($("postmortem").value).then(() => { $("copyBtn").textContent = "✅ Скопійовано"; });
+});
+
+renderScenarioList();
+</script>
+</body>
+</html>

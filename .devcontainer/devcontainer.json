@@ -1,0 +1,19 @@
+{
+  "name": "DevOps-лабораторія НН ІТС",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu-24.04",
+  "features": {
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {},
+    "ghcr.io/devcontainers/features/python:1": {}
+  },
+  "forwardPorts": [8080, 3001],
+  "portsAttributes": {
+    "8080": { "label": "Мій сайт у контейнері", "onAutoForward": "notify" },
+    "3001": { "label": "Моніторинг (Uptime Kuma)", "onAutoForward": "notify" }
+  },
+  "postCreateCommand": "chmod +x chaos/*.sh",
+  "customizations": {
+    "vscode": {
+      "settings": { "terminal.integrated.fontSize": 16 }
+    }
+  }
+}

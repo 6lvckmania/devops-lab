@@ -1,0 +1,21 @@
+# Два контейнери разом: наш сайт + система моніторингу, яка за ним стежить.
+# Запуск:  docker compose up -d --build
+services:
+  web:
+    build: .
+    container_name: web
+    ports:
+      - "8080:80"
+    restart: "no"
+
+  monitoring:
+    image: louislam/uptime-kuma:1
+    container_name: monitoring
+    ports:
+      - "3001:3001"
+    volumes:
+      - kuma-data:/app/data
+    restart: unless-stopped
+
+volumes:
+  kuma-data:

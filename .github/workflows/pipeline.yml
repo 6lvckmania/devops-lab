@@ -1,0 +1,55 @@
+# Конвеєр CI/CD: перевірка → збірка → викладання на GitHub Pages.
+# Запускається автоматично після кожного commit у гілку main.
+name: CI/CD pipeline
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: 1. Перевірка сайту
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Перевіряємо HTML
+        env:
+          ALLOW_PLACEHOLDER: ${{ github.event.repository.is_template }}
+        run: python3 tests/check_site.py site
+
+  build:
+    name: 2. Збірка
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Збираємо сайт і симулятор інцидентів
+        run: |
+          mkdir -p _site/incidents
+          cp -r site/. _site/
+          cp -r incident-sim/. _site/incidents/
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    name: 3. Викладання в Інтернет
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
