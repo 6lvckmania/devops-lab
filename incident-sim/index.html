@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Симулятор інцидентів · DevOps-лабораторія НН ІТС</title>
+<title>Incident Simulator · DevOps Lab НН ІТС</title>
 <style>
   :root {
     --bg: #0b1220; --panel: #111a2e; --panel2: #16213a; --line: #24324f;
@@ -90,27 +90,32 @@
 </head>
 <body>
 <header>
-  <h1>🛠️ Симулятор інцидентів · DevOps-лабораторія НН ІТС</h1>
+  <h1>Incident Simulator · DevOps Lab НН ІТС</h1>
   <div class="spacer"></div>
-  <span class="pill" id="teamPill">Команда: —</span>
+  <span class="pill" id="teamPill">Team: —</span>
   <span class="pill" id="timer">⏱ 00:00</span>
-  <span class="pill" id="scorePill">⭐ 100</span>
+  <span class="pill" id="scorePill">Score 100</span>
 </header>
 
 <section id="start">
-  <h2>Сервіс упав о 3-й ночі. Ви — черговий інженер.</h2>
-  <p class="lead">Оберіть інцидент, розслідуйте його за графіками, журналами, чатом колег і терміналом — і поверніть сервіс до життя.</p>
+  <h2>Production incident: ви отримали alert</h2>
+  <p class="lead">Сервіс недоступний або працює з помилками, користувачі це вже помітили. Знайдіть <b>root cause</b> (першопричину) за метриками, логами, повідомленнями команди і терміналом сервера, відновіть роботу і напишіть postmortem.</p>
   <div style="display:flex;gap:10px;align-items:center;margin:18px 0;flex-wrap:wrap">
     <label for="team">Назва команди:</label>
     <input type="text" id="team" placeholder="Наприклад: Нічні Сови" maxlength="30">
   </div>
   <div class="grid" id="scenarioList"></div>
   <div class="rules">
-    <b>Правила гри</b><br>
-    • На старті у вас <b>100 балів</b>. Підказка — <b>−10</b>, неправильна відповідь — <b>−5</b>.<br>
-    • За кожні 2 хвилини розслідування — <b>−1</b> бал (користувачі чекають!).<br>
-    • Терміналом можна користуватися скільки завгодно — це безкоштовно. Почніть з команди <code>help</code>.<br>
-    • Наприкінці ваша команда пише <b>постмортем</b> і презентує його іншим.
+    <b>Правила</b><br>
+    • Старт — <b>100 балів</b>. Hint (підказка) — <b>−10</b>, неправильна відповідь — <b>−5</b>, кожні 2 хв розслідування — <b>−1</b>.<br>
+    • Терміналом можна користуватися без обмежень. Почніть з команди <code>help</code>.<br>
+    • Наприкінці команда пише <b>postmortem</b> і коротко презентує його.<br><br>
+    <b>Терміни</b><br>
+    • <b>Alert</b> — автоматичне сповіщення від системи моніторингу, коли метрика вийшла за межі норми.<br>
+    • <b>Incident / outage</b> — збій, через який сервіс недоступний або працює некоректно для користувачів.<br>
+    • <b>Metrics / logs</b> — числові показники в часі (графіки) і текстовий журнал подій сервісу.<br>
+    • <b>Root cause</b> — першопричина збою, а не лише симптом.<br>
+    • <b>Postmortem</b> — письмовий розбір інциденту: що сталося, чому, як відновили і як не допустити повторення.
   </div>
 </section>
 
@@ -122,17 +127,17 @@
       <div id="alertText" style="font-size:14px;color:#fecaca"></div>
     </div>
     <div class="spacer" style="flex:1"></div>
-    <button class="warn" id="hintBtn">💡 Підказка (−10)</button>
+    <button class="warn" id="hintBtn">Hint (−10)</button>
   </div>
 
   <div class="layout">
     <div style="display:grid;gap:16px;align-content:start">
       <div class="panel">
-        <h4>📈 Моніторинг (останні 3 години)</h4>
+        <h4>Metrics · останні 3 години</h4>
         <div class="charts" id="charts"></div>
       </div>
       <div class="panel">
-        <h4>🖥️ Термінал сервера</h4>
+        <h4>Terminal · сервер сервісу</h4>
         <div class="term-out" id="termOut"></div>
         <form class="term-in" id="termForm" autocomplete="off">
           <span id="promptLabel"></span>
@@ -143,23 +148,23 @@
     </div>
     <div style="display:grid;gap:16px;align-content:start">
       <div class="panel">
-        <h4>📜 Журнал подій (логи)</h4>
+        <h4>Logs · журнал подій</h4>
         <div class="logs" id="logs"></div>
       </div>
       <div class="panel chat">
-        <h4>💬 Чат команди</h4>
+        <h4>Team chat</h4>
         <div id="chat"></div>
       </div>
       <div class="panel answer">
-        <h4>🧩 Ваш висновок</h4>
+        <h4>Root cause &amp; fix</h4>
         <form id="answerForm">
-          <h5>1. Що стало причиною збою?</h5>
+          <h5>1. Root cause — що стало першопричиною?</h5>
           <div id="qCause"></div>
-          <h5>2. Що робимо прямо зараз, щоб відновити сервіс?</h5>
+          <h5>2. Mitigation — як швидко відновити сервіс?</h5>
           <div id="qFix"></div>
-          <h5>3. Як зробити, щоб це не повторилося?</h5>
+          <h5>3. Prevention — як не допустити повторення?</h5>
           <div id="qPrevent"></div>
-          <div style="margin-top:12px"><button class="primary" type="submit">Закрити інцидент ✅</button></div>
+          <div style="margin-top:12px"><button class="primary" type="submit">Resolve incident</button></div>
           <div class="feedback" id="feedback"></div>
         </form>
       </div>
@@ -168,14 +173,14 @@
 </section>
 
 <section id="result">
-  <h2>🎉 Інцидент закрито!</h2>
+  <h2>Incident resolved</h2>
   <p class="score" id="finalScore"></p>
   <p id="finalMeta" style="color:var(--muted)"></p>
-  <h3>📝 Постмортем (доповніть і презентуйте)</h3>
+  <h3>Postmortem — доповніть і презентуйте</h3>
   <textarea id="postmortem"></textarea>
   <div style="margin-top:12px;display:flex;gap:10px">
-    <button id="copyBtn">📋 Скопіювати</button>
-    <button class="primary" onclick="location.reload()">Наступний інцидент ▶</button>
+    <button id="copyBtn">Copy</button>
+    <button class="primary" onclick="location.reload()">Next incident</button>
   </div>
 </section>
 
@@ -205,11 +210,11 @@ const SCENARIOS = [
   {
     id: "disk",
     tag: "Рівень: легкий",
-    title: "Мем-Галерея не зберігає меми",
-    teaser: "Користувачі не можуть завантажити картинки, сайт показує помилку 500.",
-    alertTitle: "[CRITICAL] memes.example — помилки HTTP 500 > 40%",
+    title: "Photo service: помилки під час завантаження",
+    teaser: "Користувачі не можуть завантажити фото, сервіс повертає HTTP 500.",
+    alertTitle: "[CRITICAL] photos.example — помилки HTTP 500 > 40%",
     alertText: "Почалось о 02:40. Сервіс частково недоступний. Користувачі пишуть у підтримку.",
-    host: "memes-web-01",
+    host: "photos-web-01",
     charts: [
       { name: "Помилки HTTP 5xx", unit: "%", max: 100, warn: 5,
         data: series(0.6, 0.8, [after(28, (i) => 38 + (i % 3) * 4)]) },
@@ -223,15 +228,15 @@ const SCENARIOS = [
       ["INFO", "00:05:13 app: DEBUG request headers: {...} body: {...} (4.2 MB)"],
       ["WARN", "01:58:40 node-exporter: filesystem /var usage 92%"],
       ["WARN", "02:31:07 node-exporter: filesystem /var usage 99%"],
-      ["ERROR", "02:40:02 app: cannot save upload meme_88412.png: OSError: [Errno 28] No space left on device"],
+      ["ERROR", "02:40:02 app: cannot save upload IMG_88412.jpg: OSError: [Errno 28] No space left on device"],
       ["ERROR", "02:40:03 nginx: upstream returned 500 for POST /upload"],
       ["ERROR", "02:41:15 app: failed to write session file: No space left on device"],
-      ["ERROR", "02:59:58 app: cannot save upload meme_88530.png: OSError: [Errno 28] No space left on device"],
+      ["ERROR", "02:59:58 app: cannot save upload IMG_88530.jpg: OSError: [Errno 28] No space left on device"],
     ],
     chat: [
       ["👩‍💻", "Оля (розробниця), 23:58", "Ввімкнула детальне логування DEBUG, щоб зловити той баг з лайками. Завтра вимкну 🙂"],
-      ["🧑‍💼", "Максим (підтримка), 02:52", "Нам пишуть десятки людей: «не можу завантажити мем, помилка 500». Що відбувається??"],
-      ["🤖", "Бот моніторингу, 02:40", "🔴 FIRING: HighErrorRate memes.example"],
+      ["🧑‍💼", "Максим (підтримка), 02:52", "Нам пишуть десятки людей: «не можу завантажити фото, помилка 500». Що відбувається??"],
+      ["🤖", "Бот моніторингу, 02:40", "🔴 FIRING: HighErrorRate photos.example"],
     ],
     commands: {
       "df -h": `Filesystem      Size  Used Avail Use% Mounted on
@@ -249,12 +254,12 @@ tmpfs           2.0G     0  2.0G   0% /dev/shm`,
 -rw-r--r-- 1 app app 1.1G Dec  6 23:59 app.log.1
 -rw-r--r-- 1 app app  46G Dec  7 02:59 app.log`,
       "tail /var/log/app/app.log": `02:59:57 DEBUG request headers: {"user-agent": "...", ...} body: <4.1 MB binary>
-02:59:58 ERROR cannot save upload meme_88530.png: OSError: [Errno 28] No space left on device
+02:59:58 ERROR cannot save upload IMG_88530.jpg: OSError: [Errno 28] No space left on device
 02:59:58 DEBUG request headers: {"user-agent": "...", ...} body: <3.8 MB binary>`,
       "free -h": `               total   used   free  shared  buff/cache  available
 Mem:           3.8Gi  1.8Gi  0.9Gi   12Mi      1.1Gi      1.8Gi
 Swap:             0B     0B     0B`,
-      "systemctl status app": `● app.service - Meme Gallery
+      "systemctl status app": `● app.service - Photo service
      Active: active (running) since Mon 2026-12-01 10:12:44; 5 days ago`,
       "curl -i localhost": `HTTP/1.1 200 OK   (головна сторінка відкривається)`,
       "curl -i -X POST localhost/upload": `HTTP/1.1 500 Internal Server Error
@@ -278,7 +283,7 @@ Swap:             0B     0B     0B`,
         ["Перезавантажити сервер і сподіватися", false],
         ["Вимкнути DEBUG, стиснути/видалити старий лог, звільнити місце", true],
         ["Купити новий сервер", false],
-        ["Видалити всі меми користувачів, щоб звільнити місце", false],
+        ["Видалити фото користувачів, щоб звільнити місце", false],
       ],
       prevent: [
         ["Заборонити розробникам заходити на сервер", false],
@@ -288,7 +293,7 @@ Swap:             0B     0B     0B`,
       ],
     },
     postmortem: {
-      what: "З 02:40 до ~03:15 користувачі не могли завантажувати меми (HTTP 500).",
+      what: "З 02:40 до ~03:15 користувачі не могли завантажувати фото (HTTP 500).",
       cause: "Увечері ввімкнули DEBUG-логування. За 3 години лог-файл виріс до 46 ГБ і заповнив диск /var на 100%. Застосунок не міг записати файли.",
       fix: "Повернули рівень логування INFO, стиснули і перенесли старий лог, звільнили місце на диску.",
       prevent: "Налаштувати logrotate; алерт на заповнення диска > 80% (а не 99%); тимчасові зміни — з нагадуванням про повернення.",
@@ -297,8 +302,8 @@ Swap:             0B     0B     0B`,
   {
     id: "ssl",
     tag: "Рівень: середній",
-    title: "Онлайн-школа «не захищена»",
-    teaser: "Учні відкривають сайт і бачать червоне попередження браузера.",
+    title: "Learning platform: браузер блокує сайт",
+    teaser: "Браузер показує «Ваше з'єднання не захищене» і не пускає на сайт.",
     alertTitle: "[CRITICAL] school.example — відвідуваність впала на 95%",
     alertText: "Почалось рівно опівночі. Сервер працює, але користувачі на сайт не потрапляють.",
     host: "school-proxy-01",
@@ -368,7 +373,7 @@ notAfter=Dec  6 23:59:59 2026 GMT`,
       ],
     },
     postmortem: {
-      what: "З 00:00 до ~03:20 сайт онлайн-школи був недоступний: браузери блокували з'єднання.",
+      what: "З 00:00 до ~03:20 освітня платформа була недоступна: браузери блокували з'єднання.",
       cause: "SSL-сертифікат сплив 6 грудня о 23:59. Продовження виконувалось вручну людиною, яка звільнилась; автоматизації та моніторингу терміну дії не було.",
       fix: "Перевипустили сертифікат, перезавантажили nginx.",
       prevent: "Автоматичне продовження сертифікатів; алерт за 21 день до закінчення; знання — в документації, а не в голові однієї людини.",
@@ -377,7 +382,7 @@ notAfter=Dec  6 23:59:59 2026 GMT`,
   {
     id: "deploy",
     tag: "Рівень: середній",
-    title: "Гра не пускає гравців після оновлення",
+    title: "Game backend: 502 після релізу",
     teaser: "Після нічного релізу v2.3 сервери гри відповідають «502 Bad Gateway».",
     alertTitle: "[CRITICAL] api.game.example — 502 Bad Gateway 100%",
     alertText: "Почалось о 02:47. Жоден гравець не може зайти в гру.",
@@ -402,7 +407,7 @@ notAfter=Dec  6 23:59:59 2026 GMT`,
     ],
     chat: [
       ["🧑‍💻", "Андрій (розробник), 02:47", "Задеплоїв v2.3, все зелене ✅ Я спати 😴"],
-      ["🎮", "Модератор спільноти, 02:55", "Discord вибухнув: «502 Bad Gateway», ніхто не може зайти"],
+      ["🎮", "Модератор спільноти, 02:55", "У Discord сотні повідомлень: «502 Bad Gateway», ніхто не може зайти"],
       ["🤖", "Бот моніторингу, 02:47", "🔴 FIRING: GameAPIDown api.game.example"],
     ],
     commands: {
@@ -443,14 +448,14 @@ server {
       ],
       fix: [
         ["Відкотити реліз на v2.2 (rollback), потім спокійно розібратися", true],
-        ["Будити всіх розробників і писати новий код о 3-й ночі", false],
+        ["Терміново писати і деплоїти новий код", false],
         ["Перезавантажити nginx", false],
         ["Вимкнути гру до ранку", false],
       ],
       prevent: [
         ["Заборонити релізи назавжди", false],
-        ["Автоматична перевірка після деплою (smoke test) + автоматичний rollback; не релізити вночі наодинці", true],
-        ["Звільнити Андрія", false],
+        ["Автоматична перевірка після деплою (smoke test) + автоматичний rollback", true],
+        ["Знайти, хто винен, і покарати", false],
         ["Тестувати тільки на своєму ноутбуці", false],
       ],
     },
@@ -458,13 +463,13 @@ server {
       what: "З 02:47 до ~03:10 жоден гравець не міг зайти в гру (502 Bad Gateway).",
       cause: "Реліз v2.3 змінив порт застосунку з 8080 на 8081 (для локальних тестів). Конфігурацію nginx не змінили, тому всі запити йшли «в нікуди». Конвеєр не перевірив роботу сервісу після розгортання.",
       fix: "Відкотили на v2.2, сервіс відновився за 2 хвилини.",
-      prevent: "Smoke-тест після деплою в конвеєрі; автоматичний rollback; порт — у спільній конфігурації; не релізити вночі без чергового. Постмортем без звинувачень: винна відсутність перевірки, а не Андрій.",
+      prevent: "Smoke test (швидка перевірка, що сервіс відповідає) після деплою в pipeline; автоматичний rollback; порт — у спільній конфігурації; після релізу — контроль метрик. Blameless postmortem: причина — відсутність перевірки в процесі, а не конкретна людина.",
     },
   },
   {
     id: "network",
     tag: "Рівень: складний",
-    title: "Доставка їжі «зависла»",
+    title: "Delivery API: timeouts і помилки 504",
     teaser: "Додаток крутить «завантаження» хвилинами, потім показує помилку 504.",
     alertTitle: "[CRITICAL] food.example — час відповіді > 30 с, помилки 504",
     alertText: "Почалось о 02:20. Сервери застосунку в дата-центрі DC1 працюють, база даних — у DC2.",
@@ -568,7 +573,7 @@ function renderScenarioList() {
 function updateScore() {
   const minutes = Math.floor((Date.now() - startTs) / 60000);
   const current = Math.max(0, score - Math.floor(minutes / 2));
-  $("scorePill").textContent = "⭐ " + current;
+  $("scorePill").textContent = "Score " + current;
   return current;
 }
 
@@ -626,12 +631,12 @@ function termPrint(html) {
 }
 
 const GENERIC = {
-  "whoami": () => "oncall-engineer",
+  "whoami": () => "sre",
   "hostname": () => S.host,
   "uptime": () => " 03:00:12 up 6 days,  4:12,  1 user,  load average: 0.31, 0.28, 0.25",
   "date": () => "Mon Dec  7 03:00:12 EET 2026",
   "ls": () => "app  logs  README.md",
-  "cat README.md": () => "Інструкція чергового: 1) не панікуй  2) дивись графіки  3) читай логи  4) спитай колег  5) записуй, що робиш",
+  "cat README.md": () => "Incident runbook: 1) оцінити вплив на користувачів  2) що змінилось?  3) metrics  4) logs  5) mitigation  6) задокументувати кроки",
 };
 
 function runCommand(raw) {
@@ -651,8 +656,8 @@ function runCommand(raw) {
 
 function startGame(scn) {
   S = scn;
-  const team = $("team").value.trim() || "Без назви";
-  $("teamPill").textContent = "Команда: " + team;
+  const team = $("team").value.trim() || "Team";
+  $("teamPill").textContent = "Team: " + team;
   $("start").style.display = "none";
   $("game").style.display = "block";
   $("alertTitle").textContent = S.alertTitle;
@@ -682,10 +687,10 @@ $("termForm").addEventListener("submit", (e) => {
 });
 
 $("hintBtn").addEventListener("click", () => {
-  if (hintsUsed >= S.hints.length) { alert("Підказки закінчились — ви впораєтесь! 💪"); return; }
+  if (hintsUsed >= S.hints.length) { alert("Більше підказок немає."); return; }
   score -= 10;
   const h = S.hints[hintsUsed++];
-  termPrint(`<span style="color:#f59e0b">💡 Підказка ${hintsUsed}/${S.hints.length}: ${esc(h)}</span>`);
+  termPrint(`<span style="color:#f59e0b">Hint ${hintsUsed}/${S.hints.length}: ${esc(h)}</span>`);
   updateScore();
 });
 
@@ -702,7 +707,7 @@ $("answerForm").addEventListener("submit", (e) => {
     score -= 5 * wrongParts.length;
     wrong += wrongParts.length;
     updateScore();
-    $("feedback").innerHTML = `<span class="bad">❌ Не зовсім: перевірте «${wrongParts.join("», «")}». −${5 * wrongParts.length} балів. Шукайте докази в терміналі та логах!</span>`;
+    $("feedback").innerHTML = `<span class="bad">Не зовсім: перевірте «${wrongParts.join("», «")}». −${5 * wrongParts.length} балів. Перевірте докази в терміналі та логах.</span>`;
     return;
   }
   finish();
@@ -715,39 +720,39 @@ function finish() {
   const mm = Math.floor(sec / 60), ss = sec % 60;
   $("game").style.display = "none";
   $("result").style.display = "block";
-  $("finalScore").textContent = "⭐ " + final + " балів";
-  $("finalMeta").textContent = `Час розслідування: ${mm} хв ${ss} с · підказок: ${hintsUsed} · помилкових відповідей: ${wrong}`;
+  $("finalScore").textContent = final + " / 100";
+  $("finalMeta").textContent = `Time to resolve: ${mm} хв ${ss} с · hints: ${hintsUsed} · помилкових відповідей: ${wrong}`;
   const p = S.postmortem;
   $("postmortem").value =
-`ПОСТМОРТЕМ: ${S.title}
-Команда: ${$("team").value.trim() || "Без назви"}
-Дата: 07.12.2026
+`POSTMORTEM: ${S.title}
+Team: ${$("team").value.trim() || "Team"}
+Дата: ${new Date().toLocaleDateString("uk-UA")}
 
-1. Що сталося (вплив на користувачів):
+1. Impact — що сталося і як це вплинуло на користувачів:
 ${p.what}
 
-2. Хронологія (доповніть: що ви бачили і в якому порядку перевіряли):
-- 03:00 — отримали алерт «${S.alertTitle}»
+2. Timeline — що ви бачили і в якому порядку перевіряли (доповніть):
+- 03:00 — alert «${S.alertTitle}»
 -
 -
 
-3. Першопричина:
+3. Root cause — першопричина:
 ${p.cause}
 
-4. Як відновили сервіс:
+4. Mitigation — як відновили сервіс:
 ${p.fix}
 
-5. Що зробимо, щоб не повторилося:
+5. Action items — що зробимо, щоб не повторилося:
 ${p.prevent}
 
-6. Чого ми навчилися (своїми словами):
+6. Lessons learned — висновки своїми словами:
 -
 
-Пам'ятайте: постмортем — без звинувачень. Шукаємо слабке місце в системі, а не винну людину.`;
+Blameless postmortem: шукаємо слабке місце в системі та процесах, а не винну людину.`;
 }
 
 $("copyBtn").addEventListener("click", () => {
-  navigator.clipboard.writeText($("postmortem").value).then(() => { $("copyBtn").textContent = "✅ Скопійовано"; });
+  navigator.clipboard.writeText($("postmortem").value).then(() => { $("copyBtn").textContent = "Copied"; });
 });
 
 renderScenarioList();

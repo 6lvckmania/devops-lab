@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# «Мавпа хаосу»: навмисно ламає сервіс, щоб потренуватися його лагодити.
+# Chaos engineering: навмисно вносимо збій у сервіс, щоб потренуватися його знаходити і відновлювати.
+# (Так роблять великі компанії — наприклад, Netflix Chaos Monkey — щоб перевіряти стійкість систем.)
 # Використання:
-#   ./chaos/break.sh          — випадкова поломка (сюрприз!)
-#   ./chaos/break.sh 1..4     — конкретна поломка (для викладача)
+#   ./chaos/break.sh          — випадковий збій
+#   ./chaos/break.sh 1..4     — конкретний сценарій (для викладача)
 set -euo pipefail
 
 STATE_FILE="$(dirname "$0")/.state"
@@ -38,16 +39,15 @@ esac
 echo "$scenario" > "$STATE_FILE"
 cat <<'EOF'
 
-  🚨🚨🚨  АЛЕРТ! 03:00 ночі  🚨🚨🚨
-  Користувачі скаржаться: «з сайтом щось не так!»
+  [ALERT] production incident: сервіс web працює некоректно
 
-  Ваше завдання — знайти причину і полагодити сервіс.
+  Завдання: знайти root cause (першопричину) і відновити сервіс.
   Корисні команди:
-     docker ps -a              — які контейнери працюють?
-     docker logs web           — що пише сервіс у журнал?
-     curl -i localhost:8080    — що бачить користувач?
-     docker stats --no-stream  — скільки ресурсів їсть контейнер?
-     docker exec web ls /usr/share/nginx/html   — що лежить на сервері?
+     docker ps -a              — стан контейнерів
+     docker logs web           — логи сервісу
+     curl -i localhost:8080    — відповідь, яку бачить користувач
+     docker stats --no-stream  — споживання CPU / RAM
+     docker exec web ls /usr/share/nginx/html   — файли сайту в контейнері
 
-  Коли полагодите — перевірте:  ./chaos/check.sh
+  Після виправлення перевірте:  ./chaos/check.sh
 EOF

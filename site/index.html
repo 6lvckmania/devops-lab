@@ -3,33 +3,74 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ВАШЕ ІМ'Я — моя сторінка</title>
+  <title>ВАШЕ ІМ'Я — профіль</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <!--
+    Ця сторінка — статичний сайт: на ній нічого не можна ввести.
+    Щоб змінити її, відредагуйте цей файл (site/index.html) у репозиторії на GitHub
+    і зробіть commit — pipeline автоматично перевірить і опублікує нову версію.
+  -->
+  <div class="notice" id="notice">
+    <span><b>Static site.</b> Сторінку змінюють не тут, а в коді: файл <code>site/index.html</code> → commit → pipeline опублікує нову версію за ~1 хв.</span>
+    <a class="btn" id="editLink" href="#">Edit on GitHub</a>
+  </div>
+
   <main class="card">
-    <div class="avatar">🚀</div>
+    <header class="profile">
+      <div class="avatar" id="avatar">?</div>
+      <div>
+        <h1>ВАШЕ ІМ'Я</h1>
+        <p class="role">11 клас · Київ · цікавлюсь IT та інфраструктурою</p>
+      </div>
+    </header>
 
-    <!-- Крок 1: напишіть своє ім'я замість ВАШЕ ІМ'Я -->
-    <h1>ВАШЕ ІМ'Я</h1>
+    <section>
+      <h2>About</h2>
+      <p>Кілька речень про себе: чим цікавитесь, що вже пробували робити, що хочете вивчити.</p>
+    </section>
 
-    <!-- Крок 2: розкажіть кілька слів про себе -->
-    <p class="about">Я навчаюсь у 10 класі, люблю ігри та технології.</p>
+    <section>
+      <h2>Skills</h2>
+      <ul class="tags">
+        <li>HTML</li>
+        <li>Git</li>
+        <li>CI/CD</li>
+        <li>Docker</li>
+      </ul>
+    </section>
 
-    <h2>Мої інтереси</h2>
-    <ul>
-      <li>Інтерес 1</li>
-      <li>Інтерес 2</li>
-      <li>Інтерес 3</li>
-    </ul>
-
-    <h2>Ким я хочу стати</h2>
-    <p>Тут напишіть свою мрію.</p>
+    <section>
+      <h2>Projects</h2>
+      <ul class="projects">
+        <li><b>Цей сайт</b> — опублікований через GitHub Actions pipeline</li>
+        <li><b>Проєкт 2</b> — короткий опис</li>
+      </ul>
+    </section>
 
     <footer>
-      Сайт зібрано і викладено автоматично конвеєром CI/CD ⚙️ ·
-      <a href="incidents/">Симулятор інцидентів</a>
+      <span>Deployed by CI/CD pipeline</span>
+      <a href="incidents/">Incident Simulator →</a>
     </footer>
   </main>
+
+  <script>
+    // Ініціали для аватара — беремо з заголовка
+    const name = document.querySelector("h1").textContent.trim();
+    document.getElementById("avatar").textContent =
+      name.split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase();
+
+    // Кнопка "Edit on GitHub": адресу файлу обчислюємо з адреси сайту (логін.github.io/репозиторій/)
+    const host = location.hostname;
+    if (host.endsWith(".github.io")) {
+      const user = host.replace(".github.io", "");
+      const repo = location.pathname.split("/").filter(Boolean)[0] || "";
+      document.getElementById("editLink").href =
+        `https://github.com/${user}/${repo}/edit/main/site/index.html`;
+    } else {
+      document.getElementById("editLink").style.display = "none";
+    }
+  </script>
 </body>
 </html>
